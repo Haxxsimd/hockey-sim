@@ -1,5 +1,9 @@
 # Project: Retro Hockey / Tactics Sim (Core Engine)
 
+Read HANDOFF.md, DECISIONS.md and CLAUDE.md.
+Tell me in your own words what the goal, current state and next step are.
+Wait for my go-ahead before changing anything.
+
 ## Architecture & Goals
 - Pure simulation engine: logic and state are strictly separated from presentation.
 - Platform: Node.js / TypeScript.
