@@ -1,6 +1,6 @@
 # HANDOFF – Hockey-Sim v2
 
-**Senast verifierad:** `npm run verify` grön vid commit `c56c1c1` (Fas 2B).
+**Senast verifierad:** `npm run verify && npm run build` grön vid commit `540c68b` (PR #2).
 
 ## Mål
 Bygga en djup men lättillgänglig europeisk hockeymanager-simulator i webbläsaren (TypeScript + React + Vite + HTML5 Canvas) med strikt separation mellan **headless kärnmotor (`src/engine/`)** och **dumt gränssnitt (`src/ui/`)**.
@@ -40,7 +40,7 @@ All utveckling styrs av:
 
 ---
 
-## Verifieringsstatus (senast körd vid Fas 2B, `c56c1c1`)
+## Verifieringsstatus (senast körd vid `540c68b`, PR #2)
 - `npm run verify` (`scripts/verify-engine.sh`):
   - Engine/UI-separation & `Math.random` grep i `src/engine/`: **0 träffar**
   - `npx tsc -p tsconfig.engine.json --noEmit`: **0 fel**
