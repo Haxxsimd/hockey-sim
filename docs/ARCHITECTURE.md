@@ -2,64 +2,66 @@
 
 ## 1. Huvudprincip: Strikt tvålagring (Headless Engine + Dum UI)
 
-All kod delas upp i två strikt separerade lager så att affärsregler, hockeysimulering och ekonomi kan testas blixtsnabbt i Node/Vitest utan webbläsare:
+All kod delas upp i två strikt separerade lager. **Nyckeln är att `src/engine/` aldrig får veta att React, DOM eller Canvas existerar:**
 
 ```text
-src/
-├── engine/          # 100 % ren TypeScript (inga React-, DOM- eller Canvas-importer)
-│   ├── core/        # PRNG, ID-typer, klocka/datum, kommando-/eventtyper
-│   ├── model/       # Spelare, lag, kontrakt, ligor, taktik, karriärstate
-│   ├── match/       # Tick-baserad matchmotor, 2D-positionering, AI/taktik, events
-│   ├── scouting/    # Dolda värden vs. scoutade intervall, scout-uppdrag
-│   ├── training/    # Veckoträning, återhämtning, åldrande & PA-utveckling
-│   ├── world/       # Ligapyramid, schema, tabeller, upp-/nedflyttning, jobbmarknad
-│   └── save/        # Serialisering, migrering (schemaVersion) och validering
-├── data/            # Datadrivna JSON/TS-definitioner (ligor, pyramider, namn, mallar)
-├── rink/            # HTML5 Canvas-renderare för 2D-rink och uppspelning av MatchFrame
-└── ui/              # React-komponenter, vyer, tabeller, matchkontroll & app-state
+hockey-sim/
+├── .agents/
+│   └── rules/
+│       └── hockey-sim.md        # Hårda regler som agy alltid läser
+├── docs/                        # Projektets specifikationer
+├── data/
+│   └── leagues/                 # Datadrivna JSON-filer för ligor och lag
+├── src/
+│   ├── engine/                  # 100 % ren TypeScript (NO React, NO DOM, NO Canvas)
+│   │   ├── rng.ts               # Deterministisk seedad slump (återanvänd från v1)
+│   │   ├── types.ts             # Gemensamma datamodeller, kommandon, snapshots
+│   │   ├── match/               # 2D-simulering, zoner, PP/BP, händelseström
+│   │   ├── management/          # Scouting, träning, kontrakt, assisterande tränare
+│   │   └── league/              # Ligapyramid, tabeller, upp-/nedflyttning
+│   └── ui/                      # React + HTML5 Canvas (läser bara data från engine/)
+│       ├── rink/                # 2D-canvas som ritar koordinater + playback-kontroller
+│       └── screens/             # Taktik, kedjor, scouting, tabell
+└── tests/                       # Vitest-svit för motorn
 ```
 
 ### Beroenderegler (får aldrig brytas)
-1. `src/engine/**` får **endast** importera från `src/engine/**` och rena datatyper/datafiler i `src/data/**`.
-2. `src/rink/**` får importera lästyper från `src/engine/` (t.ex. `MatchFrame`, `MatchEvent`), men **aldrig** mutera motorns state eller beräkna matchutfall.
-3. `src/ui/**` pratar med motorn via ett tydligt gränssnitt (`GameController` / rena funktioner `dispatch(state, command)`) och läser färdiga *ViewModels*/snapshots.
+1. **`src/engine/**`** får endast importera inom `src/engine/**` och rena JSON-data från `data/**`. Inga importer av `react`, `react-dom` eller `src/ui/**`, och inga webbläsarglobaler (`window`, `document`, `localStorage`, `indexedDB`, `CanvasRenderingContext2D`).
+2. **`src/ui/rink/**`** får importera lästyper från `src/engine/` (t.ex. `MatchFrame`, `MatchEvent`), men aldrig mutera motorns state eller beräkna hockeyregler.
+3. **`src/ui/screens/**`** pratar med motorn via ett tydligt kommando-/snapshot-API och läser alltid filtrerade vyer (t.ex. scoutingintervall istället för råa `hidden`-attribut).
 
 ---
 
 ## 2. Dataflöde
 
-### Dag-till-dag / Karriärloop
-1. UI skickar ett typat kommando till motorn (t.ex. `SetLineup`, `AssignScout`, `SetTrainingFocus`, `AdvanceDay`, `PlayMatch`).
-2. Motorn kör deterministisk logik med sparad PRNG-state, uppdaterar `WorldState` och returnerar nya händelser/inkorgsmeddelanden.
-3. För system med `managedBy: "assistant"` kör motorn automatiskt assistentens beslutsfunktion innan dagen eller matchen simuleras.
-4. UI renderar om utifrån den uppdaterade snapshoten (inklusive filtrerade scouting-intervall – aldrig råa `hidden`-värden direkt till spelaren!).
+### Dag-till-dag / Karriärloop (`src/engine/management/` + `src/engine/league/`)
+1. UI skickar ett typat kommando till motorn (`SetLineup`, `SetTactics`, `AssignScout`, `SetTrainingFocus`, `AdvanceDay`, `PlayMatch`).
+2. Motorn uppdaterar `WorldState` deterministiskt med `rng.ts`.
+3. För områden med `managedBy: "assistant"` kör motorn automatiskt assistentens beslutsfunktion innan dagen eller matchen simuleras.
+4. UI renderar om utifrån uppdaterad snapshot.
 
-### Matchflöde (Live & Snabbsimulering)
-- **Live-match:** Matchmotorn kan antingen förberäkna hela matchen som en deterministisk sekvens av `MatchFrame` + `MatchEvent` *per segment* (mellan avblåsningar/pauser) eller stega period/minut/byte i realtid, så att spelaren kan pausa när som helst, ändra taktik och låta motorn fortsätta från exakt det tillståndet.
-- **Snabbsimulering (bakgrundsmatcher i alla ligor):** Andra matcher i ligapyramiden använder samma grundmotor (eller en snabbare statistisk väg med identisk taktisk/attribut-balans) utan att behöva lagra alla 2D-koordinater i minnet.
+### Matchflöde (`src/engine/match/` → `src/ui/rink/`)
+- **Live-match:** `src/engine/match/` simulerar 5 Hz-ticks och ger ifrån sig en ström/lista av `MatchFrame` (puck + 12 spelare + målvakter) och `MatchEvent` (orsakslogg). `src/ui/rink/` spelar bara upp dessa med valfri hastighet och paus/live-coachning.
+- **Bakgrundsmatcher:** Övriga matcher i ligapyramiden simuleras med samma attribut- och taktikbalans i motorn utan att spara 2D-frames i minnet.
 
 ---
 
 ## 3. Datadriven värld & sparfiler
 
-### Ligadata (`src/data/leagues/`)
-- Varje liga definieras deklarativt (t.ex. `swe_div1.json`, `swe_allsvenskan.json`, `swe_shl.json`, samt europeiska ligor i senare steg).
-- Motorn validerar att alla `promotionTargetId`/`relegationTargetId` och lagantal hänger ihop vid världsstart.
+### Ligadata (`data/leagues/`)
+- Varje liga definieras deklarativt i JSON (`id`, `name`, `country`, `tier`, `reputation`, `teams`, `schedule`, `playoffFormat`, `promotionTargetId`, `relegationTargetId`, `financeModel`).
+- Motorn laddar och validerar länkarna i pyramiden vid start av ny karriär.
 
 ### Sparfiler i webbläsaren
-- Hela spelvärlden serialiseras i JSON med explicit `schemaVersion`.
-- Primär lagring i webbläsaren: **IndexedDB** (klarar större världar med flera ligor och säsongshistorik utan `localStorage`-gränsen på 5 MB), med enkel **Export/Import av `.json`-fil** för backup.
-- Endast nödvändig historik sparas (tabellhistorik, spelarkarriärstatistik, aktuellt truppstate). Gamla 2D-`MatchFrame`-strömmar kastas efter avslutad match om inte användaren explicit sparar en höjdpunkt.
+- Hela `WorldState` serialiseras som versionshanterad JSON (`schemaVersion`).
+- Webbläsaren lagrar sparfiler via ett tunt lager i `src/ui/` (IndexedDB + JSON-export/import), medan serialisering, validering och migrering sker som rena funktioner i `src/engine/`.
 
 ---
 
-## 4. Test- och verifieringsstrategi
+## 4. Test- och verifieringsstrategi (`tests/`)
 
-Eftersom kärnmotorn är 100 % headless körs alla tunga tester direkt i **Vitest**:
-1. **Enhetstester:** Tabellräkning, målskillnad, straff/utvisningstider, scouting-intervall som krymper mot sanna värden, lönebudget.
-2. **Determinismtester:** Samma `seed` + samma kommandon ger bit-för-bit identiskt `MatchResult` och `WorldState`.
-3. **Statistiska invarianter (Monte Carlo):** Simulera hundratals/tusentals matcher i testsviten för att bevisa att:
-   - 5-mot-4 PP ger tydligt fler skott/mål per minut än 5-mot-5.
-   - Bättre lag/taktisk anpassning vinner oftare utan att svagare lag blir helt chanslösa.
-   - Mål/match, räddningsprocent och utvisningsfrekvens håller sig inom realistiska intervall.
-4. **Gränssnittstester:** Enkla röktest/komponenttester eller import-gränskontroll som säkerställer att `src/engine` inte råkat dra in DOM/React.
+Alla motortester ligger i `tests/` och körs headless via **Vitest**:
+1. **Enhetstester:** Tabellräkning, upp-/nedflyttning, lönebudget, scouting-dimma som smalnar av, träningsutveckling.
+2. **Determinismtester:** Identiskt `seed` + samma kommandon ger exakt samma `MatchResult` och `WorldState`.
+3. **Statistiska invarianter (Monte Carlo):** Hundratals/tusentals matcher verifierar mål/match, skott, räddningsprocent, att 5-mot-4 PP skapar tydligt fler chanser än 5-mot-5, och att taktiska val gör mätbar skillnad.
+4. **Gränsskydd:** Kontroll att `src/engine/` bygger utan DOM/React-typer och aldrig refererar till `src/ui/`.
