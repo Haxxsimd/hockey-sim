@@ -11,7 +11,7 @@ Kör följande kontroller i ordning och rapportera resultatet tydligt innan uppg
    Sök igenom hela `src/engine/` efter `Math.random`. All slump måste gå via den seedade generatorn i `src/engine/rng.ts`.
 
 3. **Kör TypeScript-typkontroll:**
-   Kör `npx tsc --noEmit` och säkerställ att projektet kompilerar utan fel i strict mode.
+   Kör `npx tsc -p tsconfig.engine.json --noEmit` för att garantera att `src/engine/` kompilerar helt utan DOM-typer, följt av `npm run typecheck` för hela projektet.
 
 4. **Kör testsviten:**
    Kör `npx vitest run` och verifiera att alla tester (inklusive determinism-, tabell- och eventuella balans-/statistiktester) går igenom.
