@@ -183,6 +183,51 @@ export interface MatchEvent {
   description: string;
 }
 
+export type MatchDecision = "REG" | "OT" | "SO";
+
+export interface MatchTeamStats {
+  goals: number;
+  shots: number;
+  saves: number;
+  penalties: number;
+  ppOpportunities: number;
+  ppGoals: number;
+  fiveOnFiveSeconds: number;
+  fiveOnFiveShots: number;
+  ppSeconds: number;
+  ppShots: number;
+}
+
+export interface MatchResult {
+  homeTeamId: string;
+  awayTeamId: string;
+  homeScore: number;
+  awayScore: number;
+  decidedBy: MatchDecision;
+  winnerSide: MatchSide;
+  stats: Record<MatchSide, MatchTeamStats>;
+  events: MatchEvent[];
+}
+
+export interface ScheduledFixture {
+  round: number;
+  homeTeamId: string;
+  awayTeamId: string;
+}
+
+export interface StandingsRow {
+  teamId: string;
+  played: number;
+  wins: number;
+  otWins: number;
+  otLosses: number;
+  losses: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  goalDifference: number;
+  points: number;
+}
+
 // ---------- Root serializable game state ----------
 
 export interface GameState {
