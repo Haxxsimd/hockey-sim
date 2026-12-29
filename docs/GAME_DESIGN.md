@@ -1,116 +1,62 @@
-# Game Design Document – European Hockey Manager (v2)
+# Game Design: Hockey-Sim v2
 
 ## 1. Vision & spelkänsla
-Spelet är en djup men lättillgänglig hockeymanager-simulator i webbläsaren, inspirerad av *Eastside Hockey Manager* och *Football Manager*. Målet är att fånga känslan av att bygga ett lag, sätta en spelidé som **faktiskt syns på isen**, och göra en tränarkarriär från mindre europeiska divisioner upp till kontinentens största ligor.
+Hockey-Sim v2 är en djup men lättillgänglig hockeymanager-simulator inspirerad av *Eastside Hockey Manager* och *Football Manager*. Spelaren tar rollen som huvudtränare/sportchef och bygger en karriär genom Europas ligasystem — från mindre divisioner till toppligorna.
 
-### Kärnprinciper
-- **Djup utan menylabyrint:** Avancerade beslut ska finnas när du vill ha dem, men spelet ska aldrig tvinga dig in i 20 mikromenyer innan varje match.
-- **Orsak och verkan:** Taktik, roller, träning och scouting ska märkas tydligt – både i statistiken och direkt på 2D-rinken.
-- **Trovärdig europeisk hockey:** Flera ligor i en sammanhängande pyramid, med upp- och nedflyttning, slutspel, budgetar, utlänningskvoter (konfigurerbara per liga) och tränarrykte.
-
----
-
-## 2. Balansen mellan Casual och Avancerat (Stabsdelegering)
-
-Varje management-område har ett ägarskapsläge:
-
-```ts
-type ManagedBy = "player" | "assistant";
-```
-
-Spelaren kan när som helst slå av eller på delegering per område:
-
-| Område | `managedBy: "assistant"` (Casual) | `managedBy: "player"` (Avancerat) |
-| --- | --- | --- |
-| **Laguppställning** | Assistenten tar ut bästa friska spelare utifrån roll och form. | Du sätter kedjor (1–4), backpar (1–3), PP1/PP2, BP1/BP2 och målvakt. |
-| **Taktik & roller** | Assistenten väljer balanserad grundtaktik anpassad efter truppen. | Du styr forecheck, styrspel, PP/BP-uppställning och spelarroll per plats. |
-| **Träning** | Assistenten sätter säsongsbalanserad lagträning och återhämtning. | Du styr veckofokus, intensitet (skaderisk vs. utveckling) och individuell träning. |
-| **Scouting** | Chefsscouten prioriterar automatiskt ligans intressanta spelare. | Du skickar scouter till specifika ligor, klubbar och enskilda spelare. |
-| **Kontrakt & värvningar** | Sportchefen/assistenten sköter förlängningar och kompletteringar inom budget. | Du förhandlar löner, kontraktslängd och scoutingdrivna värvningar. |
-
-Även när du spelar *casual* använder assistenten exakt samma underliggande system och lämnar korta beslutssammanfattningar i inkorgen.
+Kärnan i spelupplevelsen bygger på fyra pelare:
+1. **Trovärdig hockey på isen:** Taktik, kedjekemi, powerplay-uppställningar och trötthet ska märkas tydligt i 2D-vyn.
+2. **Skalbart djup (Casual ↔ Avancerat):** Du styr själv hur mycket detaljarbete du vill göra och delegerar resten till din stab.
+3. **Osäkerhet genom scouting:** Du ser aldrig exakta spelarbetyg direkt — du bygger kunskap över tid via scouter och matcher.
+4. **Långsiktig karriärresa:** Bygg tränarrykte i lägre europeiska divisioner, vinn uppflyttning eller bli värvad av större klubbar.
 
 ---
 
-## 3. Europeisk karriärresa & datadriven ligapyramid
+## 2. Casual vs. Avancerat (Delegeringsmodellen)
+Istället för två separata spellägen löses balansen genom **delegering per ansvarsområde**. Varje managementsystem har läget `managedBy: "player" | "assistant"`:
 
-Ligor får aldrig hårdkodas. Hela hockeyvärlden byggs från datadefinitioner (`src/data/leagues/`).
+| System | `player` (Avancerat) | `assistant` (Casual) |
+| :--- | :--- | :--- |
+| **Laguttagning & kedjor** | Sätter alla 4 kedjor, backpar, PP/BP-enheter och målvakt | Assisterande väljer bästa friska lag utifrån din grundtaktik |
+| **Träning** | Styr lagfokus, intensitet och individuella träningsscheman | Staben kör balanserat standardschema efter säsongens fas |
+| **Scouting** | Skickar ut scouter till specifika ligor, roller och spelare | Chefsscouten bevakar automatiskt din liga + närliggande nivåer |
+| **Kontrakt & värvningar** | Förhandlar löner, längd och klausuler själv | Sportchefen/assisterande hanterar förlängningar inom budget |
+| **Matchcoachning** | Gör kedjebyten, timeouts och taktiska justeringar live | Assisterande sköter matchcoachning och byten automatiskt |
 
-### Ligaprofil (exempel på fält)
-- `id`, `name`, `country`, `tier` (1 = högstaliga, 2 = andraliga, 3 = tredjedivision)
-- `reputation` (1–100, styr vilka spelare och tränare som lockas dit)
-- `teamCount`, `scheduleType` (antal möten, enkel/dubbel/trippelserie)
-- `playoffFormat` (`top8`, `top6_playin`, `promotion_series`, etc.)
-- `promotionSlots` / `relegationSlots` (kopplade till `nextTierUpId` / `nextTierDownId`)
-- `financeModel` (grundbudget, lönetak eller mjukt lönegolv/tak, importregler)
+En spelare kan när som helst under en säsong växla enskilda system mellan manuellt och automatiskt läge.
 
-### Karriärloopen
-1. **Start:** Du väljer antingen en klubb i en lägre division (t.ex. svensk eller europeisk division 2/3) eller startar som arbetslös tränare med lågt rykte.
-2. **Tränarrykte & mål:** Styrelsen sätter säsongsmål utifrån klubbens förväntningar (t.ex. "Klara nytt kontrakt", "Nå kval", "Vinn serien"). Resultat i förhållande till truppstyrka bygger ditt tränarrykte.
-3. **Klubbklättring:** När ditt rykte växer får du intervju- och jobberbjudanden från större klubbar i samma liga eller högre ligor i Europa – eller så tar du upp din nuvarande klubb genom seriesystemet.
+---
+
+## 3. Karriärresa i Europa (Datadriven ligapyramid)
+Inga ligor får hårdkodas i spelets logik. Hela Europa byggs upp av länkade JSON-definitioner:
+- **Nivåer (Tiers):** Varje liga tillhör en nation och en nivå (t.ex. Tier 1–4), med eget rykte, publiksnitt och lönebudget.
+- **Upp- och nedflyttning:** Definieras per liga (direktplats, kvalserie/playout eller stängd liga).
+- **Tränarrykte:** Din profil som manager har egna attribut (taktik, spelarutveckling, ledarskap) och ett dynamiskt rykte (0–100) som avgör vilka klubbar som erbjuder dig jobb när tjänster blir lediga.
+- **Skalbarhet:** Spelet börjar med 1 testliga i Fas 1, men strukturen stödjer att lägga till hela ligapyramider (t.ex. Sverige, Finland, Schweiz, Tyskland) utan kodändringar i motorn.
 
 ---
 
 ## 4. Scouting med dimma (Fog of War)
+Varje spelare har två uppsättningar attribut:
+- **Sanna värden (dolda i motorn):** Exakta heltal `1–20` som används i matchsimuleringen.
+- **Scoutade värden (visas i UI):** Ett intervall (t.ex. `Skott: 10–16`) baserat på `scoutingKnowledge` (`0–100 %`).
 
-Varje spelare har **sanna attribut** (`trueAttributes` och `potential`) dolda i motorn, och en **scoutningsrapport** (`ScoutingReport`) som användaren ser.
-
-### Spelarattribut (1–20)
-- **Skridskoåkning & fysik:** `skating`, `stamina`, `strength`.
-- **Offensiv:** `shooting`, `passing`, `puckControl`.
-- **Defensiv & mentalitet:** `checking`, `positioning`, `hockeySense`.
-- **Målvakt:** `reflexes`, `reboundControl`.
-- **Dold potential:** `potential` (1–20), helt dold från UI tills spelaren är ordentligt scoutad.
-
-### Hur dimman fungerar
-- Utan scouting visas breda intervall (`AttributeRange`: t.ex. `Skott: 9–17`, `Potential: Okänd / 2–4 stjärnor`) med låg `knowledge` (0–100).
-- Egna spelare i A-truppen har hög men inte alltid 100 % träffsäkerhet (framför allt kring `potential` för unga spelare).
-- När scouter observerar en spelare (matcher eller uppdrag) krymper intervallet stegvis (`9–17` → `11–15` → `12–13` → exakt värde vid 95–100 `knowledge`).
-- Scoutens egen skicklighet påverkar både hur snabbt `knowledge` ökar och risken för felbedömning.
+Regler för kunskap:
+- Egna spelare i A-laget har 85–100 % kunskap efter försäsongen.
+- Okända spelare i andra ligor startar på 0–20 % kunskap (breda intervall eller `?`).
+- Ju högre skicklighet din scout har på bedömning, desto snabbare krymper intervallet och desto lägre är risken för felbedömning.
 
 ---
 
-## 5. Taktik, laguppställning & roller
-
-### Uppställning
-- **4 anfallskedjor** (`C`, `LW`, `RW`), **3 backpar** (`LD`, `RD`), **1 startmålvakt + 1 backup**.
-- **Special teams:** `PP1`, `PP2` (5 utespelare) och `PK1`, `PK2` (4 utespelare).
-
-### Taktiska roller
-- Forwards: `Sniper`, `Playmaker`, `TwoWay`, `PowerForward`, `NetFrontScreen`, `Grinder`.
-- Backar: `StayAtHomeD`, `OffensiveD`, `TwoWayD`, `Enforcer`.
-
-### Lagtaktik (som syns på 2D-rinken)
-- **Forecheck:** `2-1-2` (aggressiv press), `1-2-2` (balanserad), `1-3-1 Trap` (styrspel i mittzon).
-- **Anfallszon:** `Cycle` (cirkulation längs sarg/hörn), `Crash the Net` (skott + trafik framför mål), `Point Shots` (backskott + styrning).
-- **Försvarszon:** `Box+1` (kompakt framför mål), `Man-to-Man` (hög press i egen zon).
-- **Powerplay:** `1-3-1 Umbrella`, `Overload`, `Spread`.
-- **Boxplay:** `Passive Box`, `Diamond`, `Aggressive Triangle`.
+## 5. Träning & spelarutveckling
+- **Ålderskurva:** Unga spelare (17–23) utvecklas snabbt av istid och bra träning; spelare i toppålder (24–30) behåller nivå; äldre spelare (31+) tappar gradvis fysiska attribut (skridskoåkning, uthållighet) men kan öka mentala (spelförståelse, positionering).
+- **Träningsintensitet:** Hög intensitet ger snabbare utveckling men ökar slitage och skaderisk inför matcher.
 
 ---
 
-## 6. Träning & spelarutveckling
-
-- **Veckoschema:** Välj lagfokus (t.ex. *Avslut & PP*, *Defensiv struktur*, *Kondition/Tempo*, *Återhämtning*).
-- **Individuellt fokus:** Välj 1–2 attribut eller en ny taktisk roll som en spelare tränar extra på.
-- **Utveckling & åldrande:**
-  - Unga spelare (ca 17–24 år) utvecklas mot sitt dolda `potential` (1–20) utifrån speltid, matchprestation, träningskvalitet och truppens tränare.
-  - Prime (ca 25–30 år) håller sin nivå med små formsvängningar.
-  - Äldre spelare (31+ år) tappar gradvis `skating`/`stamina` medan `hockeySense` och `positioning` håller längre.
-
----
-
-## 7. Live-match & 2D-rink
+## 6. Live-match & 2D-rink
+Matcherna spelas upp i en klassisk **2D-vy uppifrån** (puck och spelarcirklar med tröjnummer/roll). Fokus ligger på tydlighet: spelaren ska direkt kunna se hur en 1-3-1-uppställning i powerplay fungerar, hur boxplay-boxen flyttar sig och var markeringar brister.
 
 ### Visningslägen
-Användaren väljer själv hur detaljerat en match spelas upp:
-1. **Endast viktiga händelser:** Hoppar mellan mål, utvisningar, PP-lägen och farliga chanser.
-2. **Utökade höjdpunkter:** Visar alla farliga sekvenser, byten i special teams och momentumsvängningar.
-3. **Hel match:** Kontinuerlig uppspelning av hela matchen med pauser och ställbar hastighet (`1x`, `2x`, `4x`, `8x`).
-
-### Vad du ska kunna se på isen
-- Rinken sedd rakt uppifrån (IIHF-proportioner med zoner, tekningscirklar, målgård).
-- Alla 12 spelare (cirklar/puckar med tröjnummer och rollindikator) samt puckens rörelse.
-- Tydlig skillnad mellan 5-mot-5, `1-3-1`-powerplay, `Box`/`Diamond`-boxplay och spel utan målvakt (6-mot-5).
-- **Orsaksfeedback i matchloggen:** Kort, begriplig förklaring vid mål/chanser (t.ex. *"Skymning framför mål av #19 gav fri gata för backskottet"* eller *"Boxplay-boxen drogs isär av passning genom slottet"*).
-- **Live-coachning:** Möjlighet att pausa mellan byten/avblåsningar och ändra forecheck, kedjematchning, ta timeout eller plocka målvakten.
+1. **Endast viktiga händelser:** Hoppar automatiskt till mål, farliga chanser, utvisningar och avgörande skeden.
+2. **Utökade höjdpunkter:** Visar även powerplay-sekvenser, långa anfall och taktiska skiften.
+3. **Hel match:** Spelar hela matchen i valbar hastighet (`1x`, `2x`, `4x`, `8x`) med paus och live-justeringar av taktik, kedjor och timeout.
