@@ -147,6 +147,7 @@ export type MatchEventType =
 export interface TickPlayerState {
   id: string;
   team: MatchSide;
+  slot: Position;
   x: number;
   y: number;
   vx: number;
@@ -162,11 +163,20 @@ export interface TickFrame {
   homeScore: number;
   awayScore: number;
   strength: StrengthState;
+  homeAttacksRight: boolean;
   puck: {
     x: number;
     y: number;
   };
   players: TickPlayerState[];
+}
+
+export interface HighlightClip {
+  startTick: number;
+  endTick: number;
+  importance: 1 | 2 | 3 | 4 | 5;
+  label: string;
+  eventType: MatchEventType;
 }
 
 export interface MatchEvent {
@@ -207,6 +217,12 @@ export interface MatchResult {
   winnerSide: MatchSide;
   stats: Record<MatchSide, MatchTeamStats>;
   events: MatchEvent[];
+}
+
+export interface MatchReplayResult extends MatchResult {
+  tickRate: number;
+  frames: TickFrame[];
+  highlights: HighlightClip[];
 }
 
 export interface ScheduledFixture {
