@@ -1,44 +1,66 @@
-# Roadmap – Vertikala faser (Fas 1–4)
+# Roadmap: Hockey-Sim v2
 
-Utvecklingen sker i vertikala, testbara faser där **varje fas levererar en körbar version i webbläsaren**. Hoppa aldrig till nästa fas innan nuvarande fas uppfyller sina testkrav.
-
-> **Förutsättning (nuvarande steg):** Katalogstrukturen (`.agents/rules/`, `docs/`, `data/leagues/`, `src/engine/`, `src/ui/`, `tests/`) är på plats innan första raden ny v2-kod skrivs. Första steget i Fas 1 initierar `package.json`, `tsconfig.json`, Vite + React och Vitest.
+Projektet byggs i **vertikala, testbara faser**. En ny fas påbörjas aldrig förrän föregående fas passerar alla automatiska tester och går att köra.
 
 ---
 
-## Fas 1 – Datamodell, grundmotor & första testligan
-**Mål:** En datadriven testliga i webbläsaren där man väljer lag, ser trupper, simulerar omgångar och följer tabellen (skott/mål/utvisningar fungerar statistiskt).
-- Initiera `package.json`, `tsconfig.json`, Vite + React och Vitest (`dev`, `build`, `test`, `typecheck`).
-- Kärntyper i `src/engine/types.ts` (`Player`, `Team`, `Lineup`, `LeagueDefinition`, `WorldState`).
-- Första JSON-ligan i `data/leagues/` (t.ex. 12 nordiska/europeiska testlag).
-- Grundläggande matchmotor i `src/engine/match/` + ligamotor i `src/engine/league/` med seedbar `rng.ts`.
-- Första React-vyer i `src/ui/screens/` (lagval, trupp, omgångssimulering, serietabell).
-- **Testkrav i `tests/`:** Tabell- och poänglogik, determinismtest samt Monte Carlo-test (500+ matcher) mot riktvärden i `docs/MATCH_ENGINE.md`.
+## Fas 1: Headless kärna, datamodell & testliga (Ingen grafik än)
+**Mål:** En stabil, deterministisk och vältestad kärnmotor som kan simulera en hel säsong i 1 JSON-definierad liga.
+
+### Delmål
+- [ ] Återställ/skapa `src/engine/rng.ts` (seedad PRNG) och grundtyper i `src/engine/types.ts`.
+- [ ] Skapa 1 datadriven testliga i `data/leagues/test-league.json` (t.ex. 8–12 lag) + spelargenerator.
+- [ ] Bygg en enkel, statistiskt rimlig matchmotor (`src/engine/match/`) med zoner, skott, mål, utvisningar och grundläggande `5v5` / `5v4`-skillnad.
+- [ ] Bygg ligamotor (`src/engine/league/`) med spelschema, tabellsortering (poäng, målskillnad, gjorda mål) och säsongslogik.
+
+### Verifieringskrav (Vitest)
+- Determinismtest: Samma seed ger bit-för-bit identiskt match- och säsongsresultat.
+- Balanstest över 200 matcher: Mål, skott, räddningsprocent och PP-fördel ligger inom målen i `docs/MATCH_ENGINE.md`.
+- Tabelltest: Summan av vinster/förluster och poäng stämmer alltid efter avslutad säsong.
 
 ---
 
-## Fas 2 – 2D-rinken & live-uppspelning
-**Mål:** Kunna titta på matcherna live på 2D-rinken och se spelarnas rörelser samt PP/BP-formationer i praktiken.
-- 5 Hz tick-motor i `src/engine/match/` som genererar `MatchFrame` (`60×30 m` koordinater för puck, 12 utespelare och 2 målvakter) och `MatchEvent` med orsakslogg.
-- Tydliga zoner och ankare för 5-mot-5, `1-3-1` powerplay och `Box`/`Diamond` boxplay.
-- 2D-canvas + playback-kontroller i `src/ui/rink/` (Paus/Spela, `1x`/`2x`/`4x`/`8x`, visningslägen: *Endast viktiga händelser*, *Utökade höjdpunkter*, *Hel match*).
-- **Testkrav i `tests/`:** Verifiera att alla koordinater håller sig inom rinken, att 5v4 PP ger tydligt fler skott/mål per minut än 5v5, och att byten/trötthet fungerar.
+## Fas 2: 2D-koordinatmotor & HTML5 Canvas-rink
+**Mål:** Se en match spelas live i webbläsaren på en 2D-rink uppifrån med paus, hastighet och tydliga PP/BP-formationer.
+
+### Delmål
+- [ ] Utöka `src/engine/match/` så varje tick (`5 ticks/sek`) beräknar `(x, y)`-koordinater för puck och spelare enligt `docs/MATCH_ENGINE.md`.
+- [ ] Sätt upp Vite + React i `src/ui/` med en ren 2D-rink i `src/ui/rink/` (HTML5 Canvas med 60 FPS-interpolering).
+- [ ] Lägg till uppspelningskontroller: Play/Pause, hastighet (`1x`, `2x`, `4x`, `8x`), matchklocka, ställning och händelselogg.
+- [ ] Implementera de tre visningslägena: *Endast viktiga händelser*, *Utökade höjdpunkter* och *Hel match*.
+
+### Verifieringskrav
+- `src/engine/` importerar fortfarande noll UI/DOM-moduler (verifieras via lint/import-check).
+- Spelare och puck håller sig alltid innanför rinkens koordinater (`0–60`, `0–30`) över 100 simulerade matcher.
+- Tydlig visuell skillnad i 2D-vyn mellan `5v5` och `5v4` (`1-3-1` mot `Box`).
 
 ---
 
-## Fas 3 – Taktik, kedjor & live-matchcoachning
-**Mål:** Dina taktiska inställningar och laguttagningar märks tydligt både på isen och i resultaten.
-- Kedje- och rollredigerare i `src/ui/screens/` (4 kedjor, 3 backpar, PP1/PP2, PK1/PK2, målvakt, roller som `Sniper`, `Playmaker`, `NetFrontScreen`).
-- Lagtaktik i motor och UI: forecheck (`2-1-2`, `1-2-2`, `1-3-1 Trap`), anfalls-/försvarszon och PP/BP-formationer.
-- Live-coachning under match i `src/ui/rink/`: pausa för taktikbyte, timeout eller dra målvakt (`6v5`).
-- **Testkrav i `tests/`:** Invarianttester i Vitest som visar mätbar statistisk skillnad mellan taktiska system och roller.
+## Fas 3: Taktik, kedjor & live-matchcoachning
+**Mål:** Dina beslut som tränare — både före och under match — ska ge mätbar och synlig effekt på isen.
+
+### Delmål
+- [ ] Skärm för laguppställning (4 kedjor, 3 backpar, PP1/PP2, BP1/BP2, målvakt).
+- [ ] Taktikpanel: Forecheck (passiv/balanserad/aggressiv), uppspel, PP-formation (`1-3-1` / `Umbrella`), BP-formation (`Box` / `Diamond`).
+- [ ] Kedjebyten och stamina-system i motorn som syns som trötthetsmätare i UI.
+- [ ] Live-coachning: Möjlighet att pausa matchen, byta taktik, matcha kedjor eller ta timeout.
+
+### Verifieringskrav (Vitest)
+- Taktiktest: Aggressiv forecheck ger fler puckvinster i anfallszon men snabbare stamina-förlust och fler kontringar emot.
+- Staminatest: Trötta spelare presterar sämre än utvilade i kontrollerade simuleringar.
 
 ---
 
-## Fas 4 – Scouting, träning, stabsdelegering & europeisk karriär
-**Mål:** Hela managerupplevelsen – från casual med assistent till djup karriärresa genom Europas ligapyramid.
-- **Scouting med dimma (`src/engine/management/`):** Dolda sanna värden (`CA/PA`, `consistency`) vs. scoutade intervall + `confidence %` i `src/ui/screens/`.
-- **Träning & utveckling:** Veckoträning, individuellt fokus, åldrande och tillväxt mot `PA`.
-- **Delegering (`managedBy: "player" | "assistant"`):** Assisterande tränare/scout sköter valfria delar för casual-spel eller full kontroll för hardcore-spel.
-- **Europeisk ligapyramid (`src/engine/league/` + `data/leagues/`):** Flera sammanlänkade divisioner med upp-/nedflyttning, slutspel, budget/kontrakt, tränarrykte, jobberbjudanden och webbläsarsparning (IndexedDB + JSON-export/import).
-- **Testkrav i `tests/`:** Scoutingintervall krymper med observationer, UI-viewmodels läcker aldrig råa `hidden`-attribut, upp-/nedflyttning bevarar rätt antal lag i pyramiden, save/load roundtrip är förlustfri.
+## Fas 4: Scouting, träning, delegering & Europakarriär
+**Mål:** Det kompletta managerspelet med flera ligor, karriärsteg och full Casual/Avancerat-balans.
+
+### Delmål
+- [ ] Implementera `DelegationSettings` (`managedBy: "player" | "assistant"`) för alla managementsystem samt AI-logik för assisterande tränare.
+- [ ] Bygg scouting-systemet med dolda sanna värden, `ScoutingReport`-intervall och scoutuppdrag.
+- [ ] Bygg tränings- och åldersutvecklingssystem mellan matcher och säsonger.
+- [ ] Lägg till en flernivå-ligapyramid i `data/leagues/` (t.ex. 2–3 divisioner i minst två europeiska länder) med upp-/nedflyttning, kontrakt, tränarrykte och jobberbjudanden.
+- [ ] Lägg till spara/ladda (`GameState` till IndexedDB + JSON-export).
+
+### Verifieringskrav (Vitest)
+- Flersäsongstest: 5 raka simulerade säsonger utan krasch, NaN-värden, brutna trupper eller felaktig upp-/nedflyttning.
+- Scoutingtest: UI-lagret får aldrig åtkomst till `trueAttributes` direkt utan går via `ScoutingReport`.

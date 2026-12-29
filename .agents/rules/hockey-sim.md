@@ -1,32 +1,20 @@
-# Project Rules – hockey-sim (v2)
+# Projektregler: Hockey-Sim v2
 
-These rules are mandatory for every task in `hockey-sim`.
+## Teknikstack
+- Språk: TypeScript (strict mode).
+- Kärnmotor (`src/engine/`): Ren TypeScript + Node.js, testas med Vitest.
+- Gränssnitt (`src/ui/`): React + Vite + HTML5 Canvas (2D-rink uppifrån).
+- Data (`data/`): JSON-filer för ligor, lag och regelverk.
 
-## 1. Documentation Is the Source of Truth
-Always read the relevant specification in `docs/` before planning or modifying code:
-- `docs/GAME_DESIGN.md` – Game loop, European pyramid, scouting fog, training, casual/hardcore delegation.
-- `docs/ARCHITECTURE.md` – Data models, save files, JSON leagues, and strict engine/UI boundaries.
-- `docs/MATCH_ENGINE.md` – Rink coordinates (`60x30 m`), tick model, lines, PP/PK logic, and calibration targets.
-- `docs/ROADMAP.md` – Vertical phases (`Fas 1–4`) and test gates.
+## Hårda arkitekturregler
+1. **Total separation:** Kod i `src/engine/` får ALDRIG importera React, DOM-API:er, `window`, `document` eller Canvas. Motorn ska alltid kunna köras och testas helt headless.
+2. **Deterministisk simulering:** `Math.random()` är förbjudet i `src/engine/`. All slump måste gå via en seedad RNG (`rng.ts`) så att matcher och tester alltid kan återskapas exakt.
+3. **Datadrivna ligor:** Hårdkoda aldrig en specifik liga eller ett specifikt lands regler i motorn. Alla ligor definieras som data (nivå, rykte, antal lag, upp-/nedflyttning, ekonomiska ramar).
+4. **Delegeringsprincip (Casual vs. Avancerat):** Alla managementsystem (träning, scouting, laguttagning, kontrakt) ska stödja `managedBy: "player" | "assistant"` från grunden.
+5. **Scouting med dimma:** Spelare har alltid dolda sanna attribut i motorn och separata scoutade intervall som exponeras till UI.
 
-If a design or architectural rule changes, update `docs/` first or in the same change.
-
-## 2. Hard Architecture Boundary (`src/engine/` vs. `src/ui/`)
-- **`src/engine/` MUST NEVER know that React, DOM, or Canvas exist.**
-  - Forbidden in `src/engine/`: importing `react`, `react-dom`, `src/ui/`, or referencing `window`, `document`, `localStorage`, `indexedDB`, `CanvasRenderingContext2D`, or `requestAnimationFrame`.
-  - Allowed in `src/engine/`: pure TypeScript, `src/engine/**`, and JSON/data schemas from `data/`.
-- **`src/ui/` is a dumb renderer & command dispatcher.**
-  - `src/ui/rink/` only renders coordinates/frames (`MatchFrame`) and playback controls.
-  - `src/ui/screens/` only renders engine snapshots/view models and dispatches typed commands.
-  - Forbidden in `src/ui/`: calculating match outcomes, shot probabilities, standings, scouting errors, or player progression.
-
-## 3. Data-Driven World & Determinism
-- **Never hardcode a single league.** Leagues, pyramids, rules, budgets, and promotion/relegation live in `data/leagues/*.json`.
-- **Never call `Math.random()` in `src/engine/`.** Always use the deterministic seedable PRNG in `src/engine/rng.ts`.
-- **Casual vs. Advanced parity:** Management domains (`lineup`, `tactics`, `training`, `scouting`, `contracts`) support `managedBy: "player" | "assistant"`.
-
-## 4. Phase Discipline & Verification
-- Follow `docs/ROADMAP.md` strictly in phase order; do not implement later-phase features prematurely.
-- Keep all engine tests in `tests/` using Vitest.
-- Every change to `src/engine/` must pass `npm run typecheck` and `npm test` before finishing.
-- Never modify the archived v1 branches (`archive/v1-prototype`, `archive/v1-origin-main`).
+## Arbetsflöde
+- Läs alltid relevant dokument i `docs/` innan du planerar eller skriver ny kod.
+- Arbeta strikt med en fas och ett delmål i taget enligt `docs/ROADMAP.md`.
+- Rör aldrig UI-kod när uppgiften gäller `src/engine/`, och ändra aldrig simuleringslogik för att lösa ett visuellt problem i `src/ui/`.
+- Skriv och kör alltid Vitest-tester (`npm test`) efter varje ändring i `src/engine/`. Ändringar i matchmotorn ska verifieras statistiskt (t.ex. att 5-mot-4 ger fler skott än 5-mot-5).

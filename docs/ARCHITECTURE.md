@@ -1,67 +1,136 @@
-# Architecture Document – European Hockey Manager (v2)
+# Arkitektur: Hockey-Sim v2
 
-## 1. Huvudprincip: Strikt tvålagring (Headless Engine + Dum UI)
+## 1. Huvudprincip: Total separation mellan Engine och UI
+Projektet delas i två strikt separerade lager i samma TypeScript-repo:
 
-All kod delas upp i två strikt separerade lager. **Nyckeln är att `src/engine/` aldrig får veta att React, DOM eller Canvas existerar:**
+- **`src/engine/` (Headless Core):** All spel-, match-, liga-, scouting- och träningslogik. Ren TypeScript utan beroenden till React, DOM, `window`, `document` eller Canvas. Ska alltid gå att köra och testa i Node.js via Vitest.
+- **`src/ui/` (Presentation & 2D-Canvas):** React + Vite + HTML5 Canvas. Läser endast färdigberäknade tillstånd, händelser och koordinater från `src/engine/` och skickar tillbaka tydliga användarkommandon (actions).
 
 ```text
-hockey-sim/
-├── .agents/
-│   └── rules/
-│       └── hockey-sim.md        # Hårda regler som agy alltid läser
-├── docs/                        # Projektets specifikationer
-├── data/
-│   └── leagues/                 # Datadrivna JSON-filer för ligor och lag
-├── src/
-│   ├── engine/                  # 100 % ren TypeScript (NO React, NO DOM, NO Canvas)
-│   │   ├── rng.ts               # Deterministisk seedad slump (återanvänd från v1)
-│   │   ├── types.ts             # Gemensamma datamodeller, kommandon, snapshots
-│   │   ├── match/               # 2D-simulering, zoner, PP/BP, händelseström
-│   │   ├── management/          # Scouting, träning, kontrakt, assisterande tränare
-│   │   └── league/              # Ligapyramid, tabeller, upp-/nedflyttning
-│   └── ui/                      # React + HTML5 Canvas (läser bara data från engine/)
-│       ├── rink/                # 2D-canvas som ritar koordinater + playback-kontroller
-│       └── screens/             # Taktik, kedjor, scouting, tabell
-└── tests/                       # Vitest-svit för motorn
+[ data/leagues/*.json ]
+          │
+          ▼
+┌──────────────────────────────┐
+│  src/engine/ (Headless TS)   │ ◄── Vitest (automatiska tester)
+│  - rng.ts (seedad slump)     │
+│  - match/ (2D-simulering)    │
+│  - league/ (tabeller, schema)│
+│  - management/ (scouting...) │
+└──────────────┬───────────────┘
+               │  Snapshot / MatchReplay / Commands
+               ▼
+┌──────────────────────────────┐
+│  src/ui/ (React + Canvas)    │
+│  - rink/ (HTML5 Canvas 2D)   │
+│  - screens/ (Taktik, Tabell) │
+└──────────────────────────────┘
 ```
 
-### Beroenderegler (får aldrig brytas)
-1. **`src/engine/**`** får endast importera inom `src/engine/**` och rena JSON-data från `data/**`. Inga importer av `react`, `react-dom` eller `src/ui/**`, och inga webbläsarglobaler (`window`, `document`, `localStorage`, `indexedDB`, `CanvasRenderingContext2D`).
-2. **`src/ui/rink/**`** får importera lästyper från `src/engine/` (t.ex. `MatchFrame`, `MatchEvent`), men aldrig mutera motorns state eller beräkna hockeyregler.
-3. **`src/ui/screens/**`** pratar med motorn via ett tydligt kommando-/snapshot-API och läser alltid filtrerade vyer (t.ex. scoutingintervall istället för råa `hidden`-attribut).
+---
+
+## 2. Determinism & RNG
+- `Math.random()` är strikt förbjudet i `src/engine/`.
+- All slump går via en deterministisk, seedad PRNG (`src/engine/rng.ts`, t.ex. Mulberry32 eller Xoshiro128).
+- Samma `GameState` + samma seed måste alltid producera exakt samma matchresultat, statistik och koordinatström. Detta gör buggar 100 % reproducerbara och möjliggör tillförlitliga enhets- och regressionstester.
 
 ---
 
-## 2. Dataflöde
+## 3. Kärndatamodeller (TypeScript)
 
-### Dag-till-dag / Karriärloop (`src/engine/management/` + `src/engine/league/`)
-1. UI skickar ett typat kommando till motorn (`SetLineup`, `SetTactics`, `AssignScout`, `SetTrainingFocus`, `AdvanceDay`, `PlayMatch`).
-2. Motorn uppdaterar `WorldState` deterministiskt med `rng.ts`.
-3. För områden med `managedBy: "assistant"` kör motorn automatiskt assistentens beslutsfunktion innan dagen eller matchen simuleras.
-4. UI renderar om utifrån uppdaterad snapshot.
+```ts
+export type Position = "G" | "LD" | "RD" | "C" | "LW" | "RW";
+export type ManagedBy = "player" | "assistant";
 
-### Matchflöde (`src/engine/match/` → `src/ui/rink/`)
-- **Live-match:** `src/engine/match/` simulerar 5 Hz-ticks och ger ifrån sig en ström/lista av `MatchFrame` (puck + 12 spelare + målvakter) och `MatchEvent` (orsakslogg). `src/ui/rink/` spelar bara upp dessa med valfri hastighet och paus/live-coachning.
-- **Bakgrundsmatcher:** Övriga matcher i ligapyramiden simuleras med samma attribut- och taktikbalans i motorn utan att spara 2D-frames i minnet.
+export interface PlayerAttributes {
+  // Skridskoåkning & fysik (1–20)
+  skating: number;
+  stamina: number;
+  strength: number;
+  // Offensiv (1–20)
+  shooting: number;
+  passing: number;
+  puckControl: number;
+  // Defensiv & mentalitet (1–20)
+  checking: number;
+  positioning: number;
+  hockeySense: number;
+  // Målvakt (används för G)
+  reflexes?: number;
+  reboundControl?: number;
+}
+
+export interface AttributeRange {
+  min: number;
+  max: number;
+}
+
+export interface Player {
+  id: string;
+  name: string;
+  age: number;
+  nationality: string;
+  position: Position;
+  teamId: string | null;
+  trueAttributes: PlayerAttributes; // Dold från UI
+  potential: number;                // 1–20, dold från UI
+  staminaCurrent: number;           // 0–100 under match/säsong
+  morale: number;                   // 0–100
+  contract: {
+    salaryPerYear: number;
+    yearsLeft: number;
+  };
+}
+
+export interface ScoutingReport {
+  playerId: string;
+  knowledge: number; // 0–100
+  estimatedAttributes: Record<keyof PlayerAttributes, AttributeRange>;
+  lastUpdatedDay: number;
+}
+
+export interface DelegationSettings {
+  lineups: ManagedBy;
+  training: ManagedBy;
+  scouting: ManagedBy;
+  contracts: ManagedBy;
+  matchCoaching: ManagedBy;
+}
+```
 
 ---
 
-## 3. Datadriven värld & sparfiler
+## 4. Datadriven ligastruktur (`data/leagues/*.json`)
 
-### Ligadata (`data/leagues/`)
-- Varje liga definieras deklarativt i JSON (`id`, `name`, `country`, `tier`, `reputation`, `teams`, `schedule`, `playoffFormat`, `promotionTargetId`, `relegationTargetId`, `financeModel`).
-- Motorn laddar och validerar länkarna i pyramiden vid start av ny karriär.
+Ligor laddas från JSON och valideras vid start. Exempel på struktur:
 
-### Sparfiler i webbläsaren
-- Hela `WorldState` serialiseras som versionshanterad JSON (`schemaVersion`).
-- Webbläsaren lagrar sparfiler via ett tunt lager i `src/ui/` (IndexedDB + JSON-export/import), medan serialisering, validering och migrering sker som rena funktioner i `src/engine/`.
+```json
+{
+  "id": "swe-tier-2",
+  "name": "Nordic Hockey League Div 2",
+  "country": "SE",
+  "tier": 2,
+  "reputation": 45,
+  "regularSeasonRounds": 4,
+  "points": { "win": 3, "otWin": 2, "otLoss": 1, "loss": 0 },
+  "promotion": { "directSpots": 1, "playoffSpots": 2, "targetLeagueId": "swe-tier-1" },
+  "relegation": { "directSpots": 1, "playoffSpots": 1, "targetLeagueId": "swe-tier-3" },
+  "budgetRange": { "min": 400000, "max": 1200000 }
+}
+```
 
 ---
 
-## 4. Test- och verifieringsstrategi (`tests/`)
+## 5. Matchdata till UI (Kontraktet mellan motor och 2D-rink)
 
-Alla motortester ligger i `tests/` och körs headless via **Vitest**:
-1. **Enhetstester:** Tabellräkning, upp-/nedflyttning, lönebudget, scouting-dimma som smalnar av, träningsutveckling.
-2. **Determinismtester:** Identiskt `seed` + samma kommandon ger exakt samma `MatchResult` och `WorldState`.
-3. **Statistiska invarianter (Monte Carlo):** Hundratals/tusentals matcher verifierar mål/match, skott, räddningsprocent, att 5-mot-4 PP skapar tydligt fler chanser än 5-mot-5, och att taktiska val gör mätbar skillnad.
-4. **Gränsskydd:** Kontroll att `src/engine/` bygger utan DOM/React-typer och aldrig refererar till `src/ui/`.
+Matchmotorn exponerar ett rent gränssnitt så att UI aldrig behöver förstå hockeyregler:
+
+- **Helhetssimulering eller stegvis simulering:** Motorn kan simulera en period/match i ett svep (för snabbsimulering av AI-matcher) eller i små tidsblock (t.ex. 1 sekund eller 1 tick åt gången för live-coachning).
+- **`TickFrame`:** Innehåller tid, period, ställning, styrkeförhållande (`5v5`, `5v4`, `5v3`, `4v4`), puckens `(x, y)` och varje aktiv spelares `(id, team, x, y, vx, vy, hasPuck, stamina)`.
+- **`MatchEvent`:** Strukturerade händelser (`GOAL`, `SHOT`, `SAVE`, `PENALTY`, `FACEOFF`, `HIT`, `LINE_CHANGE`) kopplade till exakt tick, spelare och koordinat.
+
+---
+
+## 6. Sparfiler & tillståndshantering
+- Hela spelets tillstånd samlas i ett enda serialiserbart `GameState`-objekt (ren JSON, inga klassinstanser eller cirkulära referenser).
+- I webbläsaren sparas `GameState` i IndexedDB (eller `localStorage` i tidiga faser) samt stödjer export/import som `.json`-fil.
+- Varje sparfil har ett `schemaVersion`-fält för framtida migreringar.

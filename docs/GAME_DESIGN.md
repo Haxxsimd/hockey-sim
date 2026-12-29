@@ -53,21 +53,20 @@ Ligor får aldrig hårdkodas. Hela hockeyvärlden byggs från datadefinitioner (
 
 ## 4. Scouting med dimma (Fog of War)
 
-Varje spelare har **sanna attribut** dolda i motorn, och **scoutade attribut** som användaren ser.
+Varje spelare har **sanna attribut** (`trueAttributes` och `potential`) dolda i motorn, och en **scoutningsrapport** (`ScoutingReport`) som användaren ser.
 
-### Spelarattribut
-- **Synliga tekniska/fysiska/mentala attribut (1–20):** t.ex. `skating`, `shooting`, `passing`, `vision`, `checking`, `defense`, `screening`, `faceoffs`, `goalkeeping`.
-- **Dolda attribut:**
-  - `currentAbility` (CA, 1–200) – samlad spelstyrka just nu.
-  - `potentialAbility` (PA, 1–200) – tak för utveckling.
-  - `consistency` (1–20) – hur stabil formen är från match till match.
-  - `injuryProneness` (1–20) – skadekänslighet.
+### Spelarattribut (1–20)
+- **Skridskoåkning & fysik:** `skating`, `stamina`, `strength`.
+- **Offensiv:** `shooting`, `passing`, `puckControl`.
+- **Defensiv & mentalitet:** `checking`, `positioning`, `hockeySense`.
+- **Målvakt:** `reflexes`, `reboundControl`.
+- **Dold potential:** `potential` (1–20), helt dold från UI tills spelaren är ordentligt scoutad.
 
 ### Hur dimman fungerar
-- Utan scouting visas breda intervall (t.ex. `Skott: 9–17`, `Potential: Okänd / 2–4 stjärnor`) med låg `confidence` (0–100 %).
-- Egna spelare i A-truppen har hög men inte alltid 100 % träffsäkerhet (framför allt kring `PA` för unga spelare).
-- När scouter observerar en spelare (matcher eller uppdrag) minskar intervallet stegvis: `9–17` → `11–15` → `12–13` → exakt värde vid 95–100 % kunskap.
-- Scoutens egen skicklighet (`judgingAbility`, `judgingPotential`) påverkar både hastighet och risk för felbedömning.
+- Utan scouting visas breda intervall (`AttributeRange`: t.ex. `Skott: 9–17`, `Potential: Okänd / 2–4 stjärnor`) med låg `knowledge` (0–100).
+- Egna spelare i A-truppen har hög men inte alltid 100 % träffsäkerhet (framför allt kring `potential` för unga spelare).
+- När scouter observerar en spelare (matcher eller uppdrag) krymper intervallet stegvis (`9–17` → `11–15` → `12–13` → exakt värde vid 95–100 `knowledge`).
+- Scoutens egen skicklighet påverkar både hur snabbt `knowledge` ökar och risken för felbedömning.
 
 ---
 
@@ -95,9 +94,9 @@ Varje spelare har **sanna attribut** dolda i motorn, och **scoutade attribut** s
 - **Veckoschema:** Välj lagfokus (t.ex. *Avslut & PP*, *Defensiv struktur*, *Kondition/Tempo*, *Återhämtning*).
 - **Individuellt fokus:** Välj 1–2 attribut eller en ny taktisk roll som en spelare tränar extra på.
 - **Utveckling & åldrande:**
-  - Unga spelare (ca 17–24 år) utvecklas mot sitt dolda `PA` utifrån speltid, matchprestation, träningskvalitet och truppens tränare.
+  - Unga spelare (ca 17–24 år) utvecklas mot sitt dolda `potential` (1–20) utifrån speltid, matchprestation, träningskvalitet och truppens tränare.
   - Prime (ca 25–30 år) håller sin nivå med små formsvängningar.
-  - Äldre spelare (31+ år) tappar gradvis `skating`/uthållighet medan `vision` och defensivt spelsinne håller längre.
+  - Äldre spelare (31+ år) tappar gradvis `skating`/`stamina` medan `hockeySense` och `positioning` håller längre.
 
 ---
 
