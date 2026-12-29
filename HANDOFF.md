@@ -41,7 +41,7 @@ All utveckling styrs av:
 ---
 
 ## Verifieringsstatus (senast körd vid Fas 2B, `c56c1c1`)
-- `/verify-engine` (`.agents/workflows/verify-engine.md`):
+- `npm run verify` (`scripts/verify-engine.sh`):
   - Engine/UI-separation & `Math.random` grep i `src/engine/`: **0 träffar**
   - `npx tsc -p tsconfig.engine.json --noEmit`: **0 fel**
   - `npm run typecheck`: **0 fel**
@@ -60,4 +60,4 @@ Enligt [docs/ROADMAP.md](docs/ROADMAP.md) och [CLAUDE.md](CLAUDE.md) ("Planera f
    - Lagtaktik i motorn (`src/engine/match/`) & UI: forecheck (`2-1-2`, `1-2-2`, `1-3-1 Trap`), anfalls-/försvarszon och PP/BP-formationer (`1-3-1` / `Umbrella`, `Box` / `Diamond`).
    - Utökat stamina-/kedjebytessystem samt live-coachning i `MatchViewer.tsx` (pausa, byt taktik/kedjematchning, timeout, dra målvakt `6v5`).
    - Vitest-invarianter i `tests/` (aggressiv forecheck vs. kontringar/stamina, trötta spelare presterar sämre).
-3. Avsluta alltid med `/verify-engine`, `npm run typecheck` och `npm run build`.
+3. Avsluta alltid med `npm run verify && npm run build`.

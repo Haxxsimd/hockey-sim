@@ -2,7 +2,7 @@
 set -euo pipefail
 
 echo "== 1. Engine/UI-separation =="
-if grep -rnE "from ['\"](react|.*src/ui)|window\.|document\.|HTMLCanvasElement" src/engine/; then
+if grep -rnE "from ['\"](react|.*/ui/)|window\.|document\.|HTMLCanvasElement" src/engine/; then
   echo "❌ Förbjudna beroenden i src/engine/"
   exit 1
 fi
