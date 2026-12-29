@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "id": "nordic-div-2",
+  "name": "Nordic Hockey League Div 2",
+  "country": "SE",
+  "tier": 2,
+  "reputation": 45,
+  "regularSeasonRounds": 4,
+  "points": {
+    "win": 3,
+    "otWin": 2,
+    "otLoss": 1,
+    "loss": 0
+  },
+  "promotion": {
+    "directSpots": 1,
+    "playoffSpots": 2,
+    "targetLeagueId": "nordic-div-1"
+  },
+  "relegation": {
+    "directSpots": 1,
+    "playoffSpots": 1,
+    "targetLeagueId": "nordic-div-3"
+  },
+  "budgetRange": {
+    "min": 400000,
+    "max": 1200000
+  },
+  "teams": [
+    {
+      "id": "dalecarlia-hc",
+      "name": "Dalecarlia HC",
+      "shortName": "DAL",
+      "primaryColor": "#C8102E",
+      "secondaryColor": "#FFFFFF",
+      "reputation": 52,
+      "budget": 950000,
+      "arenaCapacity": 4500
+    },
+    {
+      "id": "bergslagen-ik",
+      "name": "Bergslagen IK",
+      "shortName": "BIK",
+      "primaryColor": "#003087",
+      "secondaryColor": "#FFD100",
+      "reputation": 48,
+      "budget": 820000,
+      "arenaCapacity": 3800
+    },
+    {
+      "id": "norrsken-if",
+      "name": "Norrsken IF",
+      "shortName": "NOR",
+      "primaryColor": "#006847",
+      "secondaryColor": "#FFFFFF",
+      "reputation": 50,
+      "budget": 880000,
+      "arenaCapacity": 4100
+    },
+    {
+      "id": "skargard-hk",
+      "name": "Skärgård HK",
+      "shortName": "SKH",
+      "primaryColor": "#1B365D",
+      "secondaryColor": "#7BAFD4",
+      "reputation": 46,
+      "budget": 760000,
+      "arenaCapacity": 3200
+    },
+    {
+      "id": "malmfaltet-aif",
+      "name": "Malmfältet AIF",
+      "shortName": "MAL",
+      "primaryColor": "#111111",
+      "secondaryColor": "#F2A900",
+      "reputation": 44,
+      "budget": 690000,
+      "arenaCapacity": 2900
+    },
+    {
+      "id": "kuststad-hc",
+      "name": "Kuststad HC",
+      "shortName": "KUS",
+      "primaryColor": "#862633",
+      "secondaryColor": "#D6D2C4",
+      "reputation": 43,
+      "budget": 640000,
+      "arenaCapacity": 2600
+    },
+    {
+      "id": "granvik-bk",
+      "name": "Granvik BK",
+      "shortName": "GRV",
+      "primaryColor": "#2C5234",
+      "secondaryColor": "#E5E1E6",
+      "reputation": 40,
+      "budget": 520000,
+      "arenaCapacity": 2200
+    },
+    {
+      "id": "vasterled-is",
+      "name": "Västerled IS",
+      "shortName": "VIS",
+      "primaryColor": "#4F2D7F",
+      "secondaryColor": "#FFFFFF",
+      "reputation": 38,
+      "budget": 460000,
+      "arenaCapacity": 1900
+    }
+  ]
+}
