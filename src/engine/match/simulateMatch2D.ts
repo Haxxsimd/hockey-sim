@@ -32,7 +32,13 @@ import {
   distance,
   type Point2D,
 } from "./rink.js";
-import { buildTeamUnit, selectActiveSkaters, type SimUnit } from "./teamUnit.js";
+import {
+  buildTeamUnit,
+  rotateUnit,
+  selectActiveSkaters,
+  startSpecialTeams,
+  type SimUnit,
+} from "./teamUnit.js";
 
 export const TICK_RATE_HZ = 5;
 const DT = 1 / TICK_RATE_HZ; // 0.2 s
@@ -301,16 +307,12 @@ export function simulateMatch2D(input: SimulateMatch2DInput): MatchReplayResult 
     for (const side of ["home", "away"] as const) {
       const opp = otherSide(side);
       const unit = units[side];
-      if (rotateUnits) {
-        unit.forwardLineIdx = (unit.forwardLineIdx + 1) % unit.forwardLines.length;
-        unit.defensePairIdx = (unit.defensePairIdx + 1) % unit.defensePairs.length;
-        unit.shiftTicks = 0;
-      }
-
       const selfCount = Math.max(3, baseSkaters - Math.min(2, penalties[side].length));
       const oppCount = Math.max(3, baseSkaters - Math.min(2, penalties[opp].length));
       const manpower: TeamManpowerRole =
         selfCount > oppCount ? "PP" : selfCount < oppCount ? "PK" : "EVEN";
+      if (rotateUnits) rotateUnit(unit, manpower);
+
       const penalized = new Set(penalties[side].map((p) => p.playerId));
       const selected = selectActiveSkaters(unit, selfCount, manpower, penalized);
 
@@ -554,6 +556,8 @@ export function simulateMatch2D(input: SimulateMatch2DInput): MatchReplayResult 
     if (penaltyTriggered) {
       const nextHome = Math.max(3, baseSkaters - Math.min(2, penalties.home.length));
       const nextAway = Math.max(3, baseSkaters - Math.min(2, penalties.away.length));
+      startSpecialTeams(units.home);
+      startSpecialTeams(units.away);
       resetToFaceoff(findNearestDot(puck.x, puck.y), baseSkaters, false);
       pushFrame(period, clockSeconds, toStrengthState(nextHome, nextAway));
       return false;
