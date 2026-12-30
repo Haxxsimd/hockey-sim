@@ -36,7 +36,7 @@ Varje utespelare styrs av ett målstyrt beteende baserat på:
 ### Powerplay & Boxplay
 Styrkeförhållandet (`5v5`, `5v4`, `5v3`, `4v4`, `3v3`) byter direkt till särskilda ankarpositioner:
 - **Powerplay (ex. `1-3-1`):** 1 back på blålinjen i mitten, 2 spelare på varsin flank (halvsarg/tekningscirkel), 1 "bumper" i skottsektorn (slot), 1 skymmare framför mål.
-- **Boxplay (ex. `Passive Box` / `Aggressive Diamond`):** 4 spelare håller tätt kring slottet och skiftar gemensamt mot pucksidan för att skära av diagonalpassningar.
+- **Boxplay (ex. `Passive Box` / `Aggressive Diamond`):** 4 spelare håller tätt kring slottet och skiftar gemensamt mot pucksidan för att skära av diagonalpassningar. Forwards (`C`, `LW`) står högt och backarna (`LD`, `RD`) närmast mål.
 
 ---
 
