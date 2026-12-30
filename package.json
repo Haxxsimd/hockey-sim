@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.engine.json --noEmit && tsc --noEmit"
+    "typecheck": "tsc -p tsconfig.engine.json --noEmit && tsc --noEmit",
+    "verify": "bash scripts/verify-engine.sh"
   },
   "dependencies": {
     "react": "^19.1.0",
