@@ -2,7 +2,24 @@
 // Strict boundary: pure TypeScript only — zero UI, DOM, or rendering dependencies.
 
 export type Position = "G" | "LD" | "RD" | "C" | "LW" | "RW";
+export type SkaterPosition = Exclude<Position, "G">;
 export type ManagedBy = "player" | "assistant";
+
+export type ForwardRole =
+  | "Sniper"
+  | "Playmaker"
+  | "PowerForward"
+  | "Grinder"
+  | "TwoWay"
+  | "Enforcer";
+export type DefenseRole =
+  | "OffensiveDefenseman"
+  | "DefensiveDefenseman"
+  | "TwoWayDefenseman"
+  | "Enforcer";
+export type GoalieRole = "Starter" | "Backup" | "Hybrid";
+export type SkaterRole = ForwardRole | DefenseRole;
+export type PlayerRole = SkaterRole | GoalieRole;
 
 export interface PlayerAttributes {
   // Skating & physicality (1–20)
@@ -17,6 +34,7 @@ export interface PlayerAttributes {
   checking: number;
   positioning: number;
   hockeySense: number;
+  discipline?: number;
   // Goaltending (1–20, used for position "G")
   reflexes?: number;
   reboundControl?: number;
@@ -38,6 +56,9 @@ export interface Player {
   age: number;
   nationality: string;
   position: Position;
+  role?: PlayerRole; // Primary role; LineupSlot.role overrides it
+  heightCm?: number;
+  weightKg?: number;
   teamId: string | null;
   trueAttributes: PlayerAttributes; // Hidden from UI
   potential: number; // 1–20, hidden from UI
@@ -118,6 +139,63 @@ export interface Team {
   budget: number;
   arenaCapacity: number;
   playerIds: string[];
+  lineup?: Lineup;
+}
+
+// ---------- Lineup ----------
+
+export interface LineupSlot<P extends SkaterPosition = SkaterPosition> {
+  position: P; // Tactical slot, not the player's natural position
+  playerId: string | null; // null = explicitly empty
+  role?: SkaterRole; // Overrides Player.role
+}
+
+export type LineStyle = "Scoring" | "TwoWay" | "Shutdown" | "Energy" | "Physical";
+export type LineMatchup = "TopLine" | "MiddleLines" | "BottomLines" | "Any";
+export type PhysicalityLevel = "Low" | "Medium" | "High";
+
+/** Tactical instruction owned by a line or pair, independent of the players in it. */
+export interface LineInstruction {
+  style: LineStyle;
+  matchup: LineMatchup;
+  shiftLengthTargetSeconds: number;
+  physicality: PhysicalityLevel;
+}
+
+export interface ForwardLine {
+  slots: [LineupSlot<"C">, LineupSlot<"LW">, LineupSlot<"RW">];
+  instruction: LineInstruction;
+}
+
+export interface DefensePair {
+  slots: [LineupSlot<"LD">, LineupSlot<"RD">];
+  instruction: LineInstruction;
+}
+
+export interface PowerPlayUnit {
+  // In the 1-3-1: point, left flank, right flank, bumper, net-front
+  slots: [
+    LineupSlot<"LD">,
+    LineupSlot<"LW">,
+    LineupSlot<"RW">,
+    LineupSlot<"C">,
+    LineupSlot<"RD">,
+  ];
+}
+
+export interface PenaltyKillUnit {
+  slots: [LineupSlot<"C">, LineupSlot<"LW">, LineupSlot<"LD">, LineupSlot<"RD">];
+}
+
+export interface Lineup {
+  forwardLines: ForwardLine[]; // Exactly 4 (see validateLineup)
+  defensePairs: DefensePair[]; // 3–4 (see validateLineup)
+  pp1: PowerPlayUnit;
+  pp2: PowerPlayUnit;
+  pk1: PenaltyKillUnit;
+  pk2: PenaltyKillUnit;
+  starterId: string | null;
+  backupId: string | null;
 }
 
 // ---------- Match & UI playback contract ----------

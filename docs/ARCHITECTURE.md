@@ -54,6 +54,7 @@ export interface PlayerAttributes {
   checking: number;
   positioning: number;
   hockeySense: number;
+  discipline?: number;
   // Målvakt (används för G)
   reflexes?: number;
   reboundControl?: number;
@@ -70,6 +71,9 @@ export interface Player {
   age: number;
   nationality: string;
   position: Position;
+  role?: PlayerRole;                // Primärroll, kan överstyras per LineupSlot
+  heightCm?: number;                // Synligt faktum, ingen scoutingdimma
+  weightKg?: number;                // Synligt faktum, ingen scoutingdimma
   teamId: string | null;
   trueAttributes: PlayerAttributes; // Dold från UI
   potential: number;                // 1–20, dold från UI
@@ -96,6 +100,42 @@ export interface DelegationSettings {
   matchCoaching: ManagedBy;
 }
 ```
+
+### Laguppställning (`Team.lineup?: Lineup`)
+
+Typerna finns i `src/engine/types.ts`, logiken i `src/engine/management/`.
+
+```ts
+export interface LineupSlot<P extends SkaterPosition = SkaterPosition> {
+  position: P;             // Taktisk plats, inte spelarens naturliga position
+  playerId: string | null; // null = uttryckligen tom
+  role?: SkaterRole;       // Överstyr Player.role
+}
+
+export interface LineInstruction {
+  style: LineStyle;        // Scoring | TwoWay | Shutdown | Energy | Physical
+  matchup: LineMatchup;    // TopLine | MiddleLines | BottomLines | Any
+  shiftLengthTargetSeconds: number;
+  physicality: PhysicalityLevel;
+}
+
+export interface Lineup {
+  forwardLines: ForwardLine[]; // Exakt 4: slots [C, LW, RW] + instruction
+  defensePairs: DefensePair[]; // 3–4: slots [LD, RD] + instruction
+  pp1: PowerPlayUnit;          // slots [LD, LW, RW, C, RD]
+  pp2: PowerPlayUnit;
+  pk1: PenaltyKillUnit;        // slots [C, LW, LD, RD]
+  pk2: PenaltyKillUnit;
+  starterId: string | null;
+  backupId: string | null;
+}
+```
+
+- Instruktionen tillhör kedjan eller backparet, inte spelarna, och ligger kvar när spelare byts ut.
+- PP-platserna är taktiska: i `1-3-1` är `LD` spelaren på blålinjen och `RD` skymmaren framför mål.
+- `createEmptyLineup()` ger en tom uppställning. `validateLineup(lineup, roster)` returnerar alla fel på en gång som `{ code, path, playerId? }`, så att UI kan markera varje plats och översätta koderna.
+- Bara forwardplatser får vara tomma i en giltig uppställning. 6–7 backplatser ska vara fyllda. En spelare har högst en plats i 5v5 men får ingå i flera PP- och BP-enheter.
+- Matchmotorn läser inte `lineup` ännu (senare steg i Fas 3).
 
 ---
 
