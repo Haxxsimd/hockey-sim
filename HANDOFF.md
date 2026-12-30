@@ -1,6 +1,6 @@
 # HANDOFF – Hockey-Sim v2
 
-**Senast verifierad:** `npm run verify && npm run build` grön vid commit `8b83d40`.
+**Senast verifierad:** `npm run verify && npm run build` grön vid commit `dfd3804`.
 
 ## Mål
 Bygga en djup men lättillgänglig europeisk hockeymanager-simulator i webbläsaren (TypeScript + React + Vite + HTML5 Canvas) med strikt separation mellan **headless kärnmotor (`src/engine/`)** och **dumt gränssnitt (`src/ui/`)**.
@@ -43,18 +43,19 @@ All utveckling styrs av:
   - `src/engine/management/createLineup.ts`: `createEmptyLineup()` med standardinstruktion per kedja och backpar.
   - `src/engine/management/validateLineup.ts`: returnerar alla fel på en gång (`code`, `path`, `playerId?`).
   - Matchmotorn läser inte `lineup` än, och `generateRoster` fyller inte i de nya fälten.
+  - `src/engine/match/teamUnit.ts`: väljer vilka spelare som är på isen. Utvisade spelare ersätts av nästa lediga spelare av samma slag.
   - `formations.ts`: boxplay och uppspel i powerplay placeras efter position, inte ordning (forwards högt och backar lågt i boxen, `LD` sist i uppspelet).
 
 ---
 
-## Verifieringsstatus (senast körd vid `8b83d40`)
+## Verifieringsstatus (senast körd vid `dfd3804`)
 - **CI:** `.github/workflows/ci.yml` kör `npm ci`, `npm run verify` och `npm run build` på varje PR och vid push till `main`.
 - `npm run verify` (`scripts/verify-engine.sh`):
   - Engine/UI-separation & `Math.random` grep i `src/engine/`: **0 träffar**
   - `npx tsc -p tsconfig.engine.json --noEmit`: **0 fel**
   - `npm run typecheck`: **0 fel**
   - `npm run build` (`vite build`): **OK** (`39` moduler)
-  - `npx vitest run`: **7 testfiler, 71/71 tester passerar** (`rng`, `league-loader`, `roster`, `match-engine`, `season`, `match-2d`, `lineup`).
+  - `npx vitest run`: **8 testfiler, 80/80 tester passerar** (`rng`, `league-loader`, `roster`, `match-engine`, `season`, `match-2d`, `lineup`, `team-unit`).
 
 *(Notera att det lokalt i arbetskatalogen även finns ospårade filer utanför själva v2-flödet, t.ex. `github-copilot-cli-commands` och `hockey-sim/`, samt `find_large_files.sh` från `20f791e`.)*
 
@@ -64,6 +65,7 @@ All utveckling styrs av:
 Enligt [docs/ROADMAP.md](docs/ROADMAP.md) och [CLAUDE.md](CLAUDE.md) ("Planera först, koda sen"):
 1. Börja nästa session med att läsa [.agents/rules/hockey-sim.md](.agents/rules/hockey-sim.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/MATCH_ENGINE.md](docs/MATCH_ENGINE.md), [docs/ROADMAP.md](docs/ROADMAP.md) och denna `HANDOFF.md`.
 2. Ta fram en plan för nästa del av **Fas 3**:
+   - Känd avvikelse: trötthet återhämtas aldrig i 2D-motorn. Snittorken är cirka 16 av 100 redan efter period 1.
    - Känd avvikelse: 2D-motorn ger cirka 31 % PP-effektivitet över 200 matcher (mål i `docs/MATCH_ENGINE.md`: 16–25 %). Snabbmotorn `simulateMatch.ts` är kalibrerad.
    - Låt `simulateMatch2D.ts` läsa `Team.lineup`, med dagens automatiska indelning (`buildTeamUnit`) som reserv.
    - Låt `generateRoster` fylla i roll, längd, vikt och disciplin via en egen slumpström, så att befintliga trupper inte ändras för en given seed.
