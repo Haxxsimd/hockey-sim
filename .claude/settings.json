@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -z \"$(git status --porcelain src tests data)\" ] || npm run verify >&2 || exit 2",
+            "timeout": 60,
+            "statusMessage": "Kör npm run verify..."
+          }
+        ]
+      }
+    ]
+  }
+}
