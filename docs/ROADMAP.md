@@ -41,7 +41,8 @@ Projektet byggs i **vertikala, testbara faser**. En ny fas påbörjas aldrig fö
 
 ### Delmål
 - [x] Datamodell för laguppställning: `Lineup`, roller, kedjeinstruktioner och `validateLineup` i `src/engine/management/`.
-- [ ] Matchmotorn använder `Team.lineup` (med automatisk indelning som reserv).
+- [x] 2D-motorn använder `Team.lineup` (med automatisk indelning som reserv).
+- [ ] Snabbmotorn `simulateMatch` använder `Team.lineup`.
 - [ ] Skärm för laguppställning (4 kedjor, 3–4 backpar, PP1/PP2, BP1/BP2, målvakt).
 - [ ] Taktikpanel: Forecheck (passiv/balanserad/aggressiv), uppspel, PP-formation (`1-3-1` / `Umbrella`), BP-formation (`Box` / `Diamond`).
 - [ ] Kedjebyten och stamina-system i motorn som syns som trötthetsmätare i UI.

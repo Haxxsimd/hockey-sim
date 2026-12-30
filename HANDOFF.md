@@ -1,6 +1,6 @@
 # HANDOFF – Hockey-Sim v2
 
-**Senast verifierad:** `npm run verify && npm run build` grön vid commit `dfd3804`.
+**Senast verifierad:** `npm run verify && npm run build` grön vid Fas 3, del 2 (`Team.lineup` i 2D-motorn).
 
 ## Mål
 Bygga en djup men lättillgänglig europeisk hockeymanager-simulator i webbläsaren (TypeScript + React + Vite + HTML5 Canvas) med strikt separation mellan **headless kärnmotor (`src/engine/`)** och **dumt gränssnitt (`src/ui/`)**.
@@ -42,20 +42,25 @@ All utveckling styrs av:
   - `src/engine/types.ts`: `Lineup`, `LineupSlot`, `ForwardLine`, `DefensePair`, `PowerPlayUnit`, `PenaltyKillUnit`, `LineInstruction`, `PlayerRole`. Nya valfria fält: `Team.lineup`, `Player.role`/`heightCm`/`weightKg` och `trueAttributes.discipline`.
   - `src/engine/management/createLineup.ts`: `createEmptyLineup()` med standardinstruktion per kedja och backpar.
   - `src/engine/management/validateLineup.ts`: returnerar alla fel på en gång (`code`, `path`, `playerId?`).
-  - Matchmotorn läser inte `lineup` än, och `generateRoster` fyller inte i de nya fälten.
+  - `generateRoster` fyller inte i de nya fälten än.
   - `src/engine/match/teamUnit.ts`: väljer vilka spelare som är på isen. Utvisade spelare ersätts av nästa lediga spelare av samma slag.
   - `formations.ts`: boxplay och uppspel i powerplay placeras efter position, inte ordning (forwards högt och backar lågt i boxen, `LD` sist i uppspelet).
 
+- **Fas 3, del 2 (2D-motorn spelar med laguppställningen):**
+  - `buildTeamUnit` i `teamUnit.ts` bygger kedjor, backpar, PP/BP-enheter och målvakt från `Team.lineup`. Reglerna står i `docs/MATCH_ENGINE.md` §3.
+  - Utan `lineup` används den automatiska indelningen. Resultaten är oförändrade (200 av 200 matcher identiska).
+  - Syns inte i webbläsaren än, eftersom `MatchViewer` skapar lag utan `lineup`. `LineInstruction` påverkar inte matchen än.
+
 ---
 
-## Verifieringsstatus (senast körd vid `dfd3804`)
+## Verifieringsstatus (senast körd vid Fas 3, del 2)
 - **CI:** `.github/workflows/ci.yml` kör `npm ci`, `npm run verify` och `npm run build` på varje PR och vid push till `main`.
 - `npm run verify` (`scripts/verify-engine.sh`):
   - Engine/UI-separation & `Math.random` grep i `src/engine/`: **0 träffar**
   - `npx tsc -p tsconfig.engine.json --noEmit`: **0 fel**
   - `npm run typecheck`: **0 fel**
   - `npm run build` (`vite build`): **OK** (`39` moduler)
-  - `npx vitest run`: **8 testfiler, 80/80 tester passerar** (`rng`, `league-loader`, `roster`, `match-engine`, `season`, `match-2d`, `lineup`, `team-unit`).
+  - `npx vitest run`: **9 testfiler, 94/94 tester passerar** (`rng`, `league-loader`, `roster`, `match-engine`, `season`, `match-2d`, `match-2d-lineup`, `lineup`, `team-unit`).
 
 *(Notera att det lokalt i arbetskatalogen även finns ospårade filer utanför själva v2-flödet, t.ex. `github-copilot-cli-commands` och `hockey-sim/`, samt `find_large_files.sh` från `20f791e`.)*
 
@@ -65,9 +70,9 @@ All utveckling styrs av:
 Enligt [docs/ROADMAP.md](docs/ROADMAP.md) och [CLAUDE.md](CLAUDE.md) ("Planera först, koda sen"):
 1. Börja nästa session med att läsa [.agents/rules/hockey-sim.md](.agents/rules/hockey-sim.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/MATCH_ENGINE.md](docs/MATCH_ENGINE.md), [docs/ROADMAP.md](docs/ROADMAP.md) och denna `HANDOFF.md`.
 2. Ta fram en plan för nästa del av **Fas 3**:
+   - **Föreslaget nästa steg:** kalibrera PP-effektiviteten i 2D-motorn. Den är cirka 31 % utan `lineup` och 32–34 % med, över 200 matcher (mål i `docs/MATCH_ENGINE.md`: 16–25 %). Lägg till ett test som vaktar intervallet.
    - Känd avvikelse: trötthet återhämtas aldrig i 2D-motorn. Snittorken är cirka 16 av 100 redan efter period 1.
-   - Känd avvikelse: 2D-motorn ger cirka 31 % PP-effektivitet över 200 matcher (mål i `docs/MATCH_ENGINE.md`: 16–25 %). Snabbmotorn `simulateMatch.ts` är kalibrerad.
-   - Låt `simulateMatch2D.ts` läsa `Team.lineup`, med dagens automatiska indelning (`buildTeamUnit`) som reserv.
+   - Automatisk uppställning för `managedBy: "assistant"`, och låt snabbmotorn `simulateMatch.ts` läsa `Team.lineup`.
    - Låt `generateRoster` fylla i roll, längd, vikt och disciplin via en egen slumpström, så att befintliga trupper inte ändras för en given seed.
    - Kedjeredigerare i `src/ui/screens/` (4 anfallskedjor, 3–4 backpar, PP1/PP2, PK1/PK2, målvakter, roller och kedjeinstruktioner).
    - Lagtaktik i motorn (`src/engine/match/`) & UI: forecheck (`2-1-2`, `1-2-2`, `1-3-1 Trap`), anfalls-/försvarszon och PP/BP-formationer (`1-3-1` / `Umbrella`, `Box` / `Diamond`).
