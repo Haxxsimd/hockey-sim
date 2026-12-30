@@ -48,6 +48,7 @@ All utveckling styrs av:
 ---
 
 ## Verifieringsstatus (senast körd vid `8b83d40`)
+- **CI:** `.github/workflows/ci.yml` kör `npm ci`, `npm run verify` och `npm run build` på varje PR och vid push till `main`.
 - `npm run verify` (`scripts/verify-engine.sh`):
   - Engine/UI-separation & `Math.random` grep i `src/engine/`: **0 träffar**
   - `npx tsc -p tsconfig.engine.json --noEmit`: **0 fel**
