@@ -95,7 +95,8 @@ describe("2D 5 Hz match engine (Phase 2A)", () => {
     }
 
     expect(violations).toBe(0);
-  });
+    // 100 matches take ~2 s locally but over 5 s (Vitest's default limit) on a slow CI runner.
+  }, 30_000);
 
   it("positions 5v4 powerplay in a 1-3-1 offensive-zone shape against a shifting 4-player boxplay", () => {
     // 1) Direct formation anchor check

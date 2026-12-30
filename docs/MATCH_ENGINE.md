@@ -38,6 +38,22 @@ Styrkeförhållandet (`5v5`, `5v4`, `5v3`, `4v4`, `3v3`) byter direkt till särs
 - **Powerplay (ex. `1-3-1`):** 1 back på blålinjen i mitten, 2 spelare på varsin flank (halvsarg/tekningscirkel), 1 "bumper" i skottsektorn (slot), 1 skymmare framför mål.
 - **Boxplay (ex. `Passive Box` / `Aggressive Diamond`):** 4 spelare håller tätt kring slottet och skiftar gemensamt mot pucksidan för att skära av diagonalpassningar. Forwards (`C`, `LW`) står högt och backarna (`LD`, `RD`) närmast mål.
 
+### Vem är på isen (`src/engine/match/teamUnit.ts`)
+När laget har en `Team.lineup` gäller:
+
+| Situation | Spelare |
+| :--- | :--- |
+| `5v5`, `4v4`, `3v3` | Aktuell kedja och backpar, i tur och ordning |
+| `5v4`, `5v3` | `pp1` och `pp2` växelvis. Varje ny utvisning börjar med första enheten. |
+| `4v3` | PP-enheten utan `RD` (spelaren framför mål) |
+| `4v5` | `pk1` och `pk2` växelvis, med samma omstart |
+| `3v5`, `3v4` | BP-enheten utan `LW` |
+
+- `starterId` står i mål hela matchen.
+- En tom plats dubbelbyts av spelaren på samma position i den första kedja eller det första par som har någon där. Helt tomma kedjor och par hoppas över.
+- En utvisad spelare ersätts av nästa lediga spelare av samma slag (forward eller back).
+- Utan `lineup` delas laget in efter betyg, och PP och BP tas ur aktuell kedja och backpar.
+
 ---
 
 ## 4. Kedjebyten & uthållighet (Stamina)

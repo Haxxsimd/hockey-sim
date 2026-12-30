@@ -135,7 +135,7 @@ export interface Lineup {
 - PP-platserna är taktiska: i `1-3-1` är `LD` spelaren på blålinjen och `RD` skymmaren framför mål.
 - `createEmptyLineup()` ger en tom uppställning. `validateLineup(lineup, roster)` returnerar alla fel på en gång som `{ code, path, playerId? }`, så att UI kan markera varje plats och översätta koderna.
 - Bara forwardplatser får vara tomma i en giltig uppställning. 6–7 backplatser ska vara fyllda. En spelare har högst en plats i 5v5 men får ingå i flera PP- och BP-enheter.
-- Matchmotorn läser inte `lineup` ännu (senare steg i Fas 3).
+- 2D-motorn (`simulateMatch2D`) spelar med `Team.lineup` när den finns, annars med automatisk indelning efter betyg. En ogiltig uppställning stoppar matchen med ett fel som listar alla problem. Snabbmotorn (`simulateMatch`) läser inte `lineup` ännu.
 
 ---
 
