@@ -1,4 +1,5 @@
 import type { Player, Position, Team } from "../types.js";
+import type { TeamManpowerRole } from "./formations.js";
 
 /** A team's playing groups and rotation state during a 2D match. */
 export interface SimUnit {
@@ -74,13 +75,58 @@ function getPowerPlaySlots(): Position[] {
   return ["LD", "LW", "RW", "C", "RD"];
 }
 
+export interface ActiveSkater {
+  player: Player;
+  slot: Position;
+}
+
+function isDefenseman(player: Player): boolean {
+  return player.position === "LD" || player.position === "RD";
+}
+
+/** Units in rotation order, starting with the one after `currentIdx`. */
+function playersInRotationOrder(units: Player[][], currentIdx: number): Player[] {
+  return [...units.slice(currentIdx + 1), ...units.slice(0, currentIdx + 1)].flat();
+}
+
+/** Swap out unavailable players for the next free player of the same kind (forward or defenseman). */
+function replaceUnavailable(
+  unit: SimUnit,
+  selected: ActiveSkater[],
+  unavailable: ReadonlySet<string>,
+): ActiveSkater[] {
+  const taken = new Set([...unavailable, ...selected.map((s) => s.player.id)]);
+  return selected.map((skater) => {
+    if (!unavailable.has(skater.player.id)) return skater;
+    const candidates = isDefenseman(skater.player)
+      ? playersInRotationOrder(unit.defensePairs, unit.defensePairIdx)
+      : playersInRotationOrder(unit.forwardLines, unit.forwardLineIdx);
+    const replacement = candidates.find((p) => !taken.has(p.id));
+    // A roster too short to replace anyone must still ice the required number of skaters.
+    if (!replacement) return skater;
+    taken.add(replacement.id);
+    return { player: replacement, slot: skater.slot };
+  });
+}
+
+/** Pick who is on the ice and in which slot, never using `unavailable` (penalized) players. */
 export function selectActiveSkaters(
   unit: SimUnit,
   skaterCount: number,
-  isPp: boolean,
-): Array<{ player: Player; slot: Position }> {
+  manpower: TeamManpowerRole,
+  unavailable: ReadonlySet<string>,
+): ActiveSkater[] {
+  return replaceUnavailable(unit, selectScheduledSkaters(unit, skaterCount, manpower), unavailable);
+}
+
+function selectScheduledSkaters(
+  unit: SimUnit,
+  skaterCount: number,
+  manpower: TeamManpowerRole,
+): ActiveSkater[] {
   const fLine = unit.forwardLines[unit.forwardLineIdx]!;
   const dPair = unit.defensePairs[unit.defensePairIdx]!;
+  const isPp = manpower === "PP";
   const slots = isPp && skaterCount === 5 ? getPowerPlaySlots() : getLineSlots(skaterCount);
 
   if (skaterCount >= 5) {

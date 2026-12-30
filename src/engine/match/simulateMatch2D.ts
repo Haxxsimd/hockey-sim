@@ -58,6 +58,7 @@ export interface SimulateMatch2DInput {
 }
 
 interface ActivePenalty {
+  playerId: string;
   remainingSeconds: number;
 }
 
@@ -308,11 +309,10 @@ export function simulateMatch2D(input: SimulateMatch2DInput): MatchReplayResult 
 
       const selfCount = Math.max(3, baseSkaters - Math.min(2, penalties[side].length));
       const oppCount = Math.max(3, baseSkaters - Math.min(2, penalties[opp].length));
-      const isPp = selfCount > oppCount;
-
-      const selected = selectActiveSkaters(unit, selfCount, isPp);
       const manpower: TeamManpowerRole =
         selfCount > oppCount ? "PP" : selfCount < oppCount ? "PK" : "EVEN";
+      const penalized = new Set(penalties[side].map((p) => p.playerId));
+      const selected = selectActiveSkaters(unit, selfCount, manpower, penalized);
 
       const anchors = getSkaterAnchors({
         side,
@@ -525,7 +525,10 @@ export function simulateMatch2D(input: SimulateMatch2DInput): MatchReplayResult 
           const prevSelf = Math.max(3, baseSkaters - Math.min(2, penalties[side].length));
           const prevOpp = Math.max(3, baseSkaters - Math.min(2, penalties[opp].length));
           const offender = pickOne(rng, activeEntities[side]).player;
-          penalties[side].push({ remainingSeconds: MINOR_PENALTY_SECONDS });
+          penalties[side].push({
+            playerId: offender.id,
+            remainingSeconds: MINOR_PENALTY_SECONDS,
+          });
           stats[side].penalties += 1;
 
           const nextSelf = Math.max(3, baseSkaters - Math.min(2, penalties[side].length));
