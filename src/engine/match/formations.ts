@@ -107,15 +107,16 @@ function getPowerPlay131Anchors(
   if (!inOz) {
     // Breakout / entry push toward offensive zone.
     const pushX = Math.max(20, Math.min(40, relPuck.x + 5));
-    const entryPoints: Point2D[] = [
-      { x: pushX + 5, y: 15 + shiftY }, // bumper / C
-      { x: pushX + 6, y: 6.5 }, // left flank
-      { x: pushX + 6, y: 23.5 }, // right flank
-      { x: pushX - 5, y: 15 + shiftY * 0.5 }, // point QB
-      { x: pushX + 8, y: 15 }, // net-front
-    ];
-    return slots.map((_, idx) => {
-      const pt = entryPoints[idx % entryPoints.length]!;
+    const entryBySlot: Record<string, Point2D> = {
+      C: { x: pushX + 5, y: 15 + shiftY }, // Bumper
+      LW: { x: pushX + 6, y: 6.5 }, // Left flank
+      RW: { x: pushX + 6, y: 23.5 }, // Right flank
+      LD: { x: pushX - 5, y: 15 + shiftY * 0.5 }, // Point QB
+      RD: { x: pushX + 8, y: 15 }, // Net-front
+    };
+    const fallback = Object.values(entryBySlot);
+    return slots.map((slot, idx) => {
+      const pt = entryBySlot[slot] ?? fallback[idx % fallback.length]!;
       return toWorldPoint(pt.x, pt.y, sideAttacksRight);
     });
   }
@@ -150,15 +151,17 @@ function getBoxplayAnchors(
 ): Point2D[] {
   // Compact 4-player Box in front of own slot (x = 4..18) shifting laterally toward puck.
   const shiftY = Math.max(-3.2, Math.min(3.2, (relPuck.y - GOAL_CENTER_Y) * 0.3));
-  const boxPoints: Point2D[] = [
-    { x: 14.5, y: 11.2 + shiftY }, // high left
-    { x: 14.5, y: 18.8 + shiftY }, // high right
-    { x: 8.6, y: 11.8 + shiftY }, // low left
-    { x: 8.6, y: 18.2 + shiftY }, // low right
-  ];
+  // Forwards pressure the points up high; defensemen protect the net down low.
+  const boxBySlot: Record<string, Point2D> = {
+    LW: { x: 14.5, y: 11.2 + shiftY }, // High left
+    C: { x: 14.5, y: 18.8 + shiftY }, // High right
+    LD: { x: 8.6, y: 11.8 + shiftY }, // Low left
+    RD: { x: 8.6, y: 18.2 + shiftY }, // Low right
+  };
+  const fallback = Object.values(boxBySlot);
 
-  return slots.map((_, idx) => {
-    const pt = boxPoints[idx % boxPoints.length]!;
+  return slots.map((slot, idx) => {
+    const pt = boxBySlot[slot] ?? fallback[idx % fallback.length]!;
     return toWorldPoint(pt.x, pt.y, sideAttacksRight);
   });
 }

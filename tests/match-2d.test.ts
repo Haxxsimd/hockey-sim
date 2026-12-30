@@ -170,6 +170,56 @@ describe("2D 5 Hz match engine (Phase 2A)", () => {
     }
   });
 
+  it.each([
+    { slots: ["LD", "RD", "C", "LW"] as const },
+    { slots: ["C", "LW", "LD", "RD"] as const },
+  ])("puts forwards high and defensemen low in the boxplay box for slot order $slots", ({ slots }) => {
+    const anchors = getSkaterAnchors({
+      side: "home",
+      homeAttacksRight: true,
+      phase: "DEFENSE",
+      manpower: "PK",
+      puck: { x: 12, y: 15 },
+      faceoffDot: { x: 30, y: 15 },
+      skaterSlots: slots,
+    });
+    const at = (slot: (typeof slots)[number]) => anchors[slots.indexOf(slot as never)]!;
+
+    // Home defends x = 4, so a higher x is further from its own net.
+    expect(Math.min(at("C").x, at("LW").x)).toBeGreaterThan(Math.max(at("LD").x, at("RD").x) + 4);
+    // One player on each side of the box, both high and low.
+    expect(at("LW").y).toBeLessThan(15);
+    expect(at("C").y).toBeGreaterThan(15);
+    expect(at("LD").y).toBeLessThan(15);
+    expect(at("RD").y).toBeGreaterThan(15);
+  });
+
+  it.each([
+    { slots: ["LD", "LW", "RW", "C", "RD"] as const },
+    { slots: ["C", "LW", "RW", "LD", "RD"] as const },
+  ])("keeps powerplay roles during the breakout for slot order $slots", ({ slots }) => {
+    const anchors = getSkaterAnchors({
+      side: "home",
+      homeAttacksRight: true,
+      phase: "TRANSITION",
+      manpower: "PP",
+      puck: { x: 20, y: 15 },
+      faceoffDot: { x: 30, y: 15 },
+      skaterSlots: slots,
+    });
+    const at = (slot: (typeof slots)[number]) => anchors[slots.indexOf(slot as never)]!;
+
+    // Point (LD) trails everyone, net-front (RD) leads the entry, bumper (C) is in between.
+    for (const slot of ["LW", "RW", "C", "RD"] as const) {
+      expect(at("LD").x).toBeLessThan(at(slot).x);
+    }
+    for (const slot of ["LW", "RW", "C", "LD"] as const) {
+      expect(at("RD").x).toBeGreaterThan(at(slot).x);
+    }
+    expect(at("LW").y).toBeLessThan(10);
+    expect(at("RW").y).toBeGreaterThan(20);
+  });
+
   it("generates chronologically sorted, non-overlapping HighlightClip[] mapped directly to frames", () => {
     const home = generateTeamRoster(makeTeam("home", "HOM"), createRng(51));
     const away = generateTeamRoster(makeTeam("away", "AWY"), createRng(52));
